@@ -15,7 +15,8 @@ import numpy as np
 
 from mat.separate.base import Audio, Separator
 from mat.separate.baselines import HpssSeparator, IdentitySeparator, OracleMaskSeparator
-from mat.synth.mix import STEMS, build_mix, mix_recipes
+from mat.separate.render_notes import RenderFromNotesSeparator
+from mat.synth.mix import STEMS, build_mix, mix_recipes, stem_truth
 
 
 def si_sdr(ref: Audio, est: Audio, eps: float = 1e-12) -> float:
@@ -80,6 +81,7 @@ def run_separation(
             IdentitySeparator(),
             HpssSeparator(),
             OracleMaskSeparator(clip.stems),
+            RenderFromNotesSeparator({s: stem_truth(clip, s) for s in STEMS}, renderer),
             *(extra or []),
         ]
         for sep in seps:
