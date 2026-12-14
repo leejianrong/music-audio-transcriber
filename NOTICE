@@ -1,0 +1,9 @@
+Third-party notices
+
+librosa (https://github.com/librosa/librosa) is used for pYIN pitch tracking.
+Licence: ISC. Copyright (c) 2013-2026, librosa development team.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without
+fee is hereby granted, provided that the above copyright notice and this permission notice appear
+in all copies. The full text is in librosa's LICENSE.md at the URL above; copy it here verbatim
+when distributing a build that bundles librosa.
