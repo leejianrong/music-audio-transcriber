@@ -171,7 +171,7 @@ def _timed(notes: list[SymNote], bpm: float, articulate: bool) -> list[tuple[flo
     return [(n.onset_beat * b, (n.onset_beat + n.dur_beat * k) * b, n.pitch) for n in notes]
 
 
-def _render_drums_tone(notes: list[SymNote], bpm: float, sr: int, seed: int, length: int) -> Audio:
+def render_drums_tone(notes: list[SymNote], bpm: float, sr: int, seed: int, length: int) -> Audio:
     rng = np.random.default_rng(seed + 55)
     out = np.zeros(length)
     b = 60.0 / bpm
@@ -211,7 +211,7 @@ def _render_stem(
             timed = _timed(notes, recipe.bpm, articulate=False)
             audio = render_fluidsynth_timed(timed, 0, True, recipe.bpm, sr)
         else:
-            audio = _render_drums_tone(notes, recipe.bpm, sr, seed, length)
+            audio = render_drums_tone(notes, recipe.bpm, sr, seed, length)
     else:
         patch = recipe.patches[stem]
         instrument: Literal["voice", "bass"] = "bass" if stem == "bass" else "voice"
