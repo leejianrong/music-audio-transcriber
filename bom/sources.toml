@@ -37,3 +37,12 @@ source_url = "https://github.com/librosa/librosa"
 reviewed = false
 paid_path = true
 notes = "Licence reported by a research pass on 2026-11-22; re-read the LICENSE file before launch."
+
+[[source]]
+id = "piano-procedural-generator"
+kind = "symbolic-generator"
+licence = "Apache-2.0 (this repository)"
+source_url = "https://github.com/leejianrong/music-audio-transcriber"
+reviewed = true
+paid_path = true
+notes = "Seeded block-chord and arpeggio generators in src/mat/synth/recipe.py; no third-party scores, datasets or Lakh/Slakh material. Public-domain score sources are NOT in the corpus yet: each piece needs a per-piece licence check by a person."
