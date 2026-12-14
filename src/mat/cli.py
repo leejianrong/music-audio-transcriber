@@ -186,7 +186,11 @@ def cmd_schema(_: argparse.Namespace) -> int:
 
 
 def cmd_bom_check(a: argparse.Namespace) -> int:
-    probs = bom.problems(bom.load(), paid_path_only=a.paid_path)
+    probs = bom.problems(
+        bom.load(),
+        paid_path_only=a.paid_path,
+        serving=bom.load_serving() if a.paid_path else None,
+    )
     if probs:
         print("\n".join(probs))
         return 1

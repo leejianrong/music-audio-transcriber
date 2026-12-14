@@ -64,3 +64,36 @@ def test_bom_paid_path_requires_review() -> None:
     }
     assert bom.problems([row]) == []
     assert any("not reviewed" in p for p in bom.problems([row], paid_path_only=True))
+
+
+def _row(id_: str, *, paid: bool, reviewed: bool = True) -> dict[str, object]:
+    return {
+        "id": id_,
+        "kind": "model",
+        "licence": "MIT",
+        "source_url": "https://example.com",
+        "reviewed": reviewed,
+        "paid_path": paid,
+    }
+
+
+def test_bom_paid_path_fails_on_a_dev_only_model_in_serving() -> None:
+    rows = [_row("dev-model", paid=False)]
+    probs = bom.problems(rows, paid_path_only=True, serving=["dev-model"])
+    assert any("dev-model" in p and "dev-only" in p for p in probs)
+
+
+def test_bom_paid_path_fails_on_a_serving_id_with_no_row() -> None:
+    probs = bom.problems([], paid_path_only=True, serving=["ghost"])
+    assert any("ghost" in p and "no BOM row" in p for p in probs)
+
+
+def test_bom_paid_path_passes_a_reviewed_paid_model_in_serving() -> None:
+    rows = [_row("ok-model", paid=True)]
+    assert bom.problems(rows, paid_path_only=True, serving=["ok-model"]) == []
+
+
+def test_checked_in_serving_list_names_only_paid_rows() -> None:
+    rows = bom.load()
+    probs = bom.problems(rows, paid_path_only=True, serving=bom.load_serving())
+    assert not any("dev-only" in p or "no BOM row" in p for p in probs)
