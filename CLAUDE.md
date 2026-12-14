@@ -14,8 +14,8 @@ Decisions: `docs/adr/`. Decision register and licence research: `QUESTIONS.md`. 
 | V1 mono eval loop | merged; real-clip eval waits on recorded clips |
 | V2 voice/bass to sheet | merged; audio to PDF works through a local sibei-score (`make e2e-sibei`) |
 | V3 hosted worker | merged; S3 presigned path verified (`make e2e-sibei-s3`); runbook in `docs/worker-runbook.md`; no hosted deployment yet |
-| V7 separation | groundwork built (mix recipes, SDR/SI-SDR, baselines; `mat eval --suite separation`); no model yet |
-| V4 piano | groundwork built (recipes, `mat eval --suite piano`, classical baseline); model waits on F5 GPU budget |
+| V7 separation | groundwork built (mix recipes, SDR/SI-SDR, baselines incl. render-from-notes; `mat eval --suite separation`); `mat chain` runs ingest, separate, per-stem transcribe with cached stages on dev baselines; no trained model yet |
+| V4 piano | groundwork built (recipes, `mat synth corpus`, `mat eval --suite piano`, classical baseline); model waits on F5 GPU budget |
 | V5-V6, V8-V10 | not started |
 
 ## Commands
@@ -26,6 +26,8 @@ make install    # uv sync --frozen
 make check      # pre-push gate: ruff, mypy --strict, unit tests (fast, no infra)
 make test-integration   # needs fluidsynth (or `make docker-fluidsynth`) + `uv run mat synth fetch-soundfont`
 make licenses   # fail on GPL/AGPL runtime deps
+mat bom check --paid-path  # fail on an unreviewed or dev-only BOM row on the paid path (ids in bom/paid-path.toml); CI runs it
+mat chain FILE --out DIR   # ingest, separate, transcribe each stem; artifacts and manifest.json in DIR
 make e2e-sibei  # audio -> worker -> sibei-score draft -> PDF; needs SIBEI_SCORE_DIR (a sibei-score checkout)
 make e2e-sibei-s3  # same, with a throwaway S3 store so the worker uses presigned URLs (needs Docker)
 mat worker --healthcheck  # exit 0 if the worker loop ticked in the last 90 s
@@ -50,6 +52,6 @@ make hooks      # install the pre-push hook
 
 ## Layout
 
-`src/mat/core` NoteEvents model, schema, MIDI export · `src/mat/synth` recipes, renderers, augmentation ·
+`src/mat/core` NoteEvents model, schema, MIDI export · `src/mat/synth` recipes, renderers, augmentation · `src/mat/pipeline` stage cache and chain ·
 `src/mat/transcribe` transcribers · `src/mat/eval` metrics and suites · `src/mat/cli.py` the `mat` CLI ·
 `schemas/` JSON Schemas · `bom/` bill of materials · `scripts/` hooks and checks.

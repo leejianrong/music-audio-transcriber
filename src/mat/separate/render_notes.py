@@ -15,7 +15,7 @@ import numpy as np
 
 from mat.core.note_events import NoteEvents
 from mat.separate.base import Audio
-from mat.synth.mix import STEMS, _render_drums_tone
+from mat.synth.mix import STEMS, render_drums_tone
 from mat.synth.recipe import ARTICULATION, Recipe, SymNote
 from mat.synth.render import render_fluidsynth_timed, render_tone
 
@@ -41,7 +41,7 @@ def render_stem(
             timed = [(n.onset_s, n.offset_s, n.pitch) for n in events.notes]
             audio = render_fluidsynth_timed(timed, 0, True, SECOND, sr)
         else:
-            audio = _render_drums_tone(sym, SECOND, sr, 0, length)
+            audio = render_drums_tone(sym, SECOND, sr, 0, length)
     elif renderer == "fluidsynth":
         timed = [(n.onset_s, n.offset_s, n.pitch) for n in events.notes]
         audio = render_fluidsynth_timed(timed, GM_PROGRAM[stem], False, SECOND, sr)

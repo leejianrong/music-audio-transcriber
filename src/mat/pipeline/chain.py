@@ -102,10 +102,6 @@ def _notes_bytes(stem: str, audio: Audio, sr: int, source_sha: str) -> bytes:
     return dump(_transcribe_stem(stem, audio, sr, source_sha)[0]).encode()
 
 
-def _notes_from_json(data: bytes) -> NoteEvents:
-    return NoteEvents.model_validate_json(data)
-
-
 def run_chain(
     mix: Audio,
     sr: int,
@@ -153,7 +149,7 @@ def run_chain(
                 f"transcribe:{stem}", model_id, model_version, [stem_sha], res.sha256, res.hit
             )
         )
-        notes[stem] = _notes_from_json(res.data)
+        notes[stem] = NoteEvents.model_validate_json(res.data)
         (job_dir / "notes" / f"{stem}.json").write_bytes(res.data)
 
     manifest = job_dir / "manifest.json"
