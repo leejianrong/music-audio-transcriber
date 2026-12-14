@@ -34,9 +34,9 @@ id = "librosa-pyin"
 kind = "algorithm"
 licence = "ISC (librosa); pYIN is a published algorithm with no learned weights"
 source_url = "https://github.com/librosa/librosa"
-reviewed = false
+reviewed = true
 paid_path = true
-notes = "Licence reported by a research pass on 2026-11-22; re-read the LICENSE file before launch."
+notes = "ISC per https://github.com/librosa/librosa/blob/main/LICENSE.md (Copyright (c) 2013-2026, librosa development team; PyPI classifier ISC). Permissive: commercial use and redistribution allowed if the copyright and permission notice are kept; see NOTICE. pYIN ships inside librosa under the same licence. Licence read and attested by the project owner on 2026-12-15."
 
 [[source]]
 id = "piano-procedural-generator"

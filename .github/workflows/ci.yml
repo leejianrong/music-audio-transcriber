@@ -69,6 +69,7 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen --no-dev
       - run: uv run --no-dev python scripts/check_licenses.py
+      - run: uv run --no-dev mat bom check --paid-path
 
   secrets:
     runs-on: ubuntu-latest

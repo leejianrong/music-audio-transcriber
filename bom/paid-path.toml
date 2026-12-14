@@ -1,0 +1,4 @@
+# BOM ids the paid serving path uses. `mat bom check --paid-path` fails if any is missing from
+# sources.toml, is dev-only (paid_path = false), or is unreviewed. Add the id here when a model,
+# dataset-derived weight or sound source is wired into the worker.
+use = ["librosa-pyin"]
