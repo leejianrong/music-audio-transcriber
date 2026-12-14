@@ -69,3 +69,16 @@ def test_baselines_are_ordered_floor_then_classical_then_oracle() -> None:
         res = sdr(clip.stems, sep.separate(clip.mix, 22050))
         scores[sep.name.split()[0]] = float(np.mean(list(res.values())))
     assert scores["identity"] < scores["hpss"] < scores["oracle"], scores
+
+
+def test_render_from_notes_matches_stem_length_and_reports_si_sdr() -> None:
+    from mat.separate.render_notes import RenderFromNotesSeparator
+    from mat.synth.mix import stem_truth
+
+    clip = _small_clip()
+    events = {s: stem_truth(clip, s) for s in STEMS}
+    out = RenderFromNotesSeparator(events).separate(clip.mix, 22050)
+    for s in STEMS:
+        assert len(out[s]) == len(clip.stems[s]) == len(clip.mix)
+        assert np.isfinite(si_sdr(clip.stems[s], out[s]))
+        assert si_sdr(clip.stems[s], out[s]) > si_sdr(clip.stems[s], clip.mix)  # beats identity
