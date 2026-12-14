@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 import numpy as np
@@ -90,3 +91,34 @@ def piano_recipes(
             )
         )
     return out
+
+
+def write_piano_corpus(
+    out_dir: Path, n: int, seed: int = 0, renderer: Literal["tone", "fluidsynth"] = "tone"
+) -> Path:
+    """Render a seeded piano corpus (audio, ground truth, recipe per clip) plus a manifest.
+
+    Symbolic sources are our own procedural generators only; no third-party scores or datasets.
+    The manifest lists each clip's files and the BOM ids of everything that went into it.
+    """
+    import json
+
+    from mat.synth.generate import build_clip, write_clip
+
+    bom_ids = ["piano-procedural-generator"]
+    bom_ids.append("tone-renderer" if renderer == "tone" else "musescore-general-sf3")
+    clips = []
+    for i, recipe in enumerate(piano_recipes(renderer, n, seed)):
+        name = f"piano-{i:04d}"
+        paths = write_clip(build_clip(recipe), out_dir, name)
+        clips.append({"name": name, **{k: v.name for k, v in paths.items()}})
+    manifest = out_dir / "manifest.json"
+    manifest.write_text(
+        json.dumps(
+            {"suite": "piano", "seed": seed, "renderer": renderer, "bom": bom_ids, "clips": clips},
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    return manifest

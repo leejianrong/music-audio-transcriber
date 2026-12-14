@@ -65,6 +65,46 @@ def cmd_synth_generate(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_synth_corpus(a: argparse.Namespace) -> int:
+    from mat.synth.suites import write_piano_corpus
+
+    manifest = write_piano_corpus(Path(a.out), a.n, a.seed, a.renderer)
+    _emit({"manifest": str(manifest)}, a.json, str(manifest))
+    return 0
+
+
+def cmd_chain(a: argparse.Namespace) -> int:
+    import soundfile as sf
+
+    from mat.pipeline.cache import StageCache
+    from mat.pipeline.chain import SEPARATORS, run_chain
+    from mat.worker.ingest import SAMPLE_RATE, IngestError, ingest
+
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        with tempfile.TemporaryDirectory(prefix="mat-chain-") as tmp:
+            ing = ingest(Path(a.file), Path(tmp), a.max_duration, a.max_bytes)
+            mix, _ = sf.read(str(ing.path), dtype="float32", always_2d=True)
+            result = run_chain(
+                mix.mean(axis=1).astype("float32"),
+                SAMPLE_RATE,
+                out,
+                SEPARATORS[a.separator](),
+                StageCache(Path(a.cache) if a.cache else out / ".cache"),
+            )
+    except IngestError as e:
+        _emit({"error": {"code": e.kind, "message": e.message}}, a.json, f"error: {e.message}")
+        return 1
+    summary = {
+        "manifest": str(result.manifest),
+        "notes": {s: len(n.notes) for s, n in result.notes.items()},
+        "cache_hits": [r.stage for r in result.stages if r.cache_hit],
+    }
+    _emit(summary, a.json, f"{result.manifest}\n" + json.dumps(summary["notes"]))
+    return 0
+
+
 def cmd_fetch_soundfont(a: argparse.Namespace) -> int:
     path = fetch_soundfont()
     _emit({"soundfont": str(path)}, a.json, str(path))
@@ -222,6 +262,22 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--name", default="clip")
     g.add_argument("--json", action="store_true")
     g.set_defaults(fn=cmd_synth_generate)
+    ch = sub.add_parser("chain", help="ingest, separate and transcribe each stem (dev baselines)")
+    ch.add_argument("file")
+    ch.add_argument("--out", required=True, help="job directory; artifacts are written here")
+    ch.add_argument("--separator", default="hpss", choices=["identity", "hpss"])
+    ch.add_argument("--cache", help="stage cache directory (default: <out>/.cache)")
+    ch.add_argument("--max-duration", type=float, default=600.0)
+    ch.add_argument("--max-bytes", type=int, default=200 * 1024**2)
+    ch.add_argument("--json", action="store_true")
+    ch.set_defaults(fn=cmd_chain)
+    c = ssub.add_parser("corpus", help="render a seeded piano corpus with ground truth")
+    c.add_argument("--out", required=True)
+    c.add_argument("-n", type=int, default=24)
+    c.add_argument("--seed", type=int, default=0)
+    c.add_argument("--renderer", default="tone", choices=["tone", "fluidsynth"])
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(fn=cmd_synth_corpus)
     f = ssub.add_parser("fetch-soundfont", help="download MuseScore_General (MIT) and verify it")
     f.add_argument("--json", action="store_true")
     f.set_defaults(fn=cmd_fetch_soundfont)

@@ -23,6 +23,7 @@ OCTAVE_RATIO = 0.6  # a bin an octave above an active one is a harmonic unless i
 REATTACK = 1.8  # an energy rise of this factor within two frames starts a new note
 MIN_NOTE_S = 0.08
 MODEL_ID = "cqt-poly-baseline"
+MODEL_VERSION = "1"
 
 
 def _salience(y: npt.NDArray[np.float32]) -> npt.NDArray[np.float64]:
@@ -88,7 +89,7 @@ def _events(y: npt.NDArray[np.float32], sha256: str) -> NoteEvents:
     return NoteEvents(
         source=Source(sha256=sha256, duration_s=len(y) / SR),
         instrument="piano",
-        producer=Producer(model_id=MODEL_ID, model_version="1"),
+        producer=Producer(model_id=MODEL_ID, model_version=MODEL_VERSION),
         notes=notes,
     )
 

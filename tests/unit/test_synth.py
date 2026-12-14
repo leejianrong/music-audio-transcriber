@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 
 from mat.synth.generate import build_clip
@@ -44,3 +46,26 @@ def test_recipe_json_round_trip() -> None:
 
 def test_suite_is_deterministic() -> None:
     assert mono_recipes("tone", 6, seed=5) == mono_recipes("tone", 6, seed=5)
+
+
+def test_piano_corpus_is_seeded_licence_clean_and_complete(tmp_path: Path) -> None:
+    import json
+
+    from mat import bom
+    from mat.synth.suites import write_piano_corpus
+
+    a = write_piano_corpus(tmp_path / "a", 3, seed=5)
+    b = write_piano_corpus(tmp_path / "b", 3, seed=5)
+    assert a.read_bytes() == b.read_bytes()
+    m = json.loads(a.read_text())
+    for clip in m["clips"]:
+        for key in ("audio", "truth", "recipe"):
+            assert (a.parent / clip[key]).is_file()
+        assert (a.parent / clip["audio"]).read_bytes() == (b.parent / clip["audio"]).read_bytes()
+    rows = {str(r["id"]): r for r in bom.load()}
+    for bid in m["bom"]:
+        assert bid in rows, bid
+    for bid in m["bom"]:
+        id_and_source = f"{bid} {rows[bid]['source_url']}".lower()
+        assert "lakh" not in id_and_source and "slakh" not in id_and_source
+        assert "-nc" not in str(rows[bid]["licence"]).lower()  # no CC-BY-NC style licences
