@@ -65,6 +65,14 @@ def cmd_synth_generate(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_synth_corpus(a: argparse.Namespace) -> int:
+    from mat.synth.suites import write_piano_corpus
+
+    manifest = write_piano_corpus(Path(a.out), a.n, a.seed, a.renderer)
+    _emit({"manifest": str(manifest)}, a.json, str(manifest))
+    return 0
+
+
 def cmd_fetch_soundfont(a: argparse.Namespace) -> int:
     path = fetch_soundfont()
     _emit({"soundfont": str(path)}, a.json, str(path))
@@ -218,6 +226,13 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--name", default="clip")
     g.add_argument("--json", action="store_true")
     g.set_defaults(fn=cmd_synth_generate)
+    c = ssub.add_parser("corpus", help="render a seeded piano corpus with ground truth")
+    c.add_argument("--out", required=True)
+    c.add_argument("-n", type=int, default=24)
+    c.add_argument("--seed", type=int, default=0)
+    c.add_argument("--renderer", default="tone", choices=["tone", "fluidsynth"])
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(fn=cmd_synth_corpus)
     f = ssub.add_parser("fetch-soundfont", help="download MuseScore_General (MIT) and verify it")
     f.add_argument("--json", action="store_true")
     f.set_defaults(fn=cmd_fetch_soundfont)
