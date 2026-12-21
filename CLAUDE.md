@@ -28,6 +28,7 @@ make test-integration   # needs fluidsynth (or `make docker-fluidsynth`) + `uv r
 make licenses   # fail on GPL/AGPL runtime deps
 mat bom check --paid-path  # fail on an unreviewed or dev-only BOM row on the paid path (ids in bom/paid-path.toml); CI runs it
 mat chain FILE --out DIR   # ingest, separate, transcribe each stem; artifacts and manifest.json in DIR
+mat synth real-kit --instrument voice|bass  # MIDI parts + click tracks (data/real) to record the real eval clips against
 make e2e-sibei  # audio -> worker -> sibei-score draft -> PDF; needs SIBEI_SCORE_DIR (a sibei-score checkout)
 make e2e-sibei-s3  # same, with a throwaway S3 store so the worker uses presigned URLs (needs Docker)
 mat worker --healthcheck  # exit 0 if the worker loop ticked in the last 90 s
