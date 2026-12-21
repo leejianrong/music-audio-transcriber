@@ -65,6 +65,14 @@ def cmd_synth_generate(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_synth_real_kit(a: argparse.Namespace) -> int:
+    from mat.synth.real_kit import write_real_kit
+
+    paths = write_real_kit(Path(a.out), a.instrument, a.n, a.seed)
+    _emit([str(p) for p in paths], a.json, "\n".join(str(p) for p in paths))
+    return 0
+
+
 def cmd_synth_corpus(a: argparse.Namespace) -> int:
     from mat.synth.suites import write_piano_corpus
 
@@ -271,6 +279,15 @@ def build_parser() -> argparse.ArgumentParser:
     ch.add_argument("--max-bytes", type=int, default=200 * 1024**2)
     ch.add_argument("--json", action="store_true")
     ch.set_defaults(fn=cmd_chain)
+    rk = ssub.add_parser(
+        "real-kit", help="write melodies (MIDI) and click tracks to record against"
+    )
+    rk.add_argument("--out", default="data/real")
+    rk.add_argument("--instrument", required=True, choices=["voice", "bass"])
+    rk.add_argument("-n", type=int, default=10)
+    rk.add_argument("--seed", type=int, default=0)
+    rk.add_argument("--json", action="store_true")
+    rk.set_defaults(fn=cmd_synth_real_kit)
     c = ssub.add_parser("corpus", help="render a seeded piano corpus with ground truth")
     c.add_argument("--out", required=True)
     c.add_argument("-n", type=int, default=24)
