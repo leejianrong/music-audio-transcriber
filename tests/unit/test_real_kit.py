@@ -21,6 +21,10 @@ def test_kit_is_seeded_and_the_click_covers_the_part_after_a_count_in(tmp_path: 
     truth = midi.from_midi(a[0], "bass")
     click, sr = sf.read(str(tmp_path / "a" / "click" / "bass_00.wav"))
     assert sr == SR and len(click) / sr >= truth.notes[-1].offset_s
+    guide, _ = sf.read(str(tmp_path / "a" / "guide" / "bass_00.wav"))
+    t0 = int(truth.notes[0].onset_s * sr)
+    assert len(guide) >= len(click) and abs(guide[t0:]).mean() > 2 * abs(click[t0:]).mean()
+    assert abs(guide[:t0] - click[:t0]).max() < 1e-3  # count-in: click only, no melody yet
     assert truth.notes[0].onset_s >= COUNT_IN_BEATS * _spb(a[0]) - 1e-3
 
 
