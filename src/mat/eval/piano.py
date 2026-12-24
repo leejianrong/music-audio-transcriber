@@ -49,7 +49,7 @@ class PianoReport:
 
 
 def run_piano(
-    renderer: Literal["tone", "fluidsynth"] = "tone",
+    renderer: Literal["tone", "fluidsynth", "sfizz"] = "tone",
     n: int = 24,
     seed: int = 0,
     transcribe: PianoTranscriber = baseline,

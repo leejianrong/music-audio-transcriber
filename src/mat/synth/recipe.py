@@ -47,9 +47,10 @@ class Recipe:
     kind: Literal["scale", "arpeggio", "melody", "chords", "broken"] = "melody"
     n_notes: int = 16
     bpm: float = 100.0
-    renderer: Literal["tone", "fluidsynth"] = "tone"
+    renderer: Literal["tone", "fluidsynth", "sfizz"] = "tone"
     # tone: "saw" | "sine" | "pluck". fluidsynth: "gm:<program>" (General MIDI program number).
     patch: str = "saw"
+    # fluidsynth: a soundfont path. sfizz: the .sfz instrument path (required).
     soundfont: str | None = None
     sample_rate: int = 44100
     augment: AugmentSpec = field(default_factory=AugmentSpec)

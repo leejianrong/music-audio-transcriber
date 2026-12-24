@@ -8,7 +8,7 @@
 
 Synthetic (symbolic score, then rendered audio) data gives exact ground truth for both transcription and
 separation, and under ADR-0001 it is also the only training data whose licence we fully control. Ableton runs
-only on Windows/macOS with no headless mode, and this machine is WSL2 with no GPU. The main risk of synthetic
+only on Windows/macOS with no headless mode, and this machine has no GPU. The main risk of synthetic
 data is the sim-to-real gap. Research found Pedalboard and DawDreamer are GPLv3 and several free soundfonts have
 unclear sample provenance.
 

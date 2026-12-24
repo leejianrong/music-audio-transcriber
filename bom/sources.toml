@@ -46,3 +46,30 @@ source_url = "https://github.com/leejianrong/music-audio-transcriber"
 reviewed = true
 paid_path = true
 notes = "Seeded block-chord and arpeggio generators in src/mat/synth/recipe.py; no third-party scores, datasets or Lakh/Slakh material. Public-domain score sources are NOT in the corpus yet: each piece needs a per-piece licence check by a person."
+
+[[source]]
+id = "sfizz"
+kind = "synthesis-code"
+licence = "BSD-2-Clause (sfizz, sfztools; used offline as the sfizz_render command, not linked)"
+source_url = "https://github.com/sfztools/sfizz"
+reviewed = false
+paid_path = false
+notes = "SFZ renderer for data generation only. Licence taken from ADR-0004's research; the LICENSE file has not been read."
+
+[[source]]
+id = "salamander-grand-piano"
+kind = "sample-library"
+licence = "CC BY 3.0 Unported (LICENSE in the sfzinstruments repo; author Alexander Holm)"
+source_url = "https://github.com/sfzinstruments/SalamanderGrandPiano"
+reviewed = false
+paid_path = false
+notes = "SFZ remap by kinwie of the archive.org original (https://archive.org/details/SalamanderGrandPianoV3). LICENSE text seen 2026-12-24 but not reviewed; attribution is required, and whether it carries to weights trained on rendered output is unverified. Uses ARIA SFZ extensions that sfizz may only partly support; check renders by ear."
+
+[[source]]
+id = "vcsl"
+kind = "sample-library"
+licence = "CC0-1.0 (repository licence as reported by GitHub; sgossner/VCSL)"
+source_url = "https://github.com/sgossner/VCSL"
+reviewed = false
+paid_path = false
+notes = "Versilian Community Sample Library. README and per-instrument terms not yet read; some instruments may carry their own notes. Not wired into a renderer yet."

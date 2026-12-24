@@ -2,7 +2,7 @@
 
 Statuses: `DECIDED` (user answered) · `ASSUMED` (default taken, correct it if wrong) · `FORK` (waiting on the user) · `DEFERRED` (not needed yet).
 
-Host facts (2026-11-22): WSL2, 16 cores, 7 GB RAM, no GPU; ffmpeg, uv, docker present; fluidsynth, sox, lilypond, musescore absent.
+Host facts (2026-12-24): Ubuntu 24.04 (native), 16 cores, 31 GB RAM, no GPU; ffmpeg, uv, docker, carla present; fluidsynth, sfizz, sox, lilypond, musescore absent.
 
 ## Open forks
 
