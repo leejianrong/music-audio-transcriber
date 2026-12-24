@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Literal
 
 import numpy as np
 
 from mat.synth.recipe import AugmentSpec, Recipe
+from mat.synth.render import SFZ_DIR
 
 # General MIDI programs used for fluidsynth: bass patches and melodic (voice-range) patches.
 BASS_PROGRAMS = (32, 33, 34, 35)  # acoustic, finger, pick, fretless
@@ -60,14 +62,30 @@ def mono_recipes(
 PIANO_PROGRAMS = (0, 1, 2, 4)  # acoustic grand, bright acoustic, electric grand, electric piano 1
 
 
+def sfz_piano() -> str:
+    """The SFZ piano: $MAT_SFZ_PIANO, else the first .sfz under ~/.cache/mat/sfz/salamander."""
+    env = os.environ.get("MAT_SFZ_PIANO")
+    if env:
+        return env
+    found = sorted((SFZ_DIR / "salamander").rglob("*.sfz"))
+    if not found:
+        raise FileNotFoundError(
+            "no SFZ piano: set MAT_SFZ_PIANO or put Salamander in " + str(SFZ_DIR)
+        )
+    return str(found[0])
+
+
 def piano_recipes(
-    renderer: Literal["tone", "fluidsynth"], n: int, seed: int = 0, augment: bool = True
+    renderer: Literal["tone", "fluidsynth", "sfizz"], n: int, seed: int = 0, augment: bool = True
 ) -> list[Recipe]:
     rng = np.random.default_rng(seed)
+    sfz = sfz_piano() if renderer == "sfizz" else None
     out: list[Recipe] = []
     for i in range(n):
         if renderer == "tone":
             patch = "pluck"
+        elif renderer == "sfizz":
+            patch = "sfz"
         else:
             patch = f"gm:{PIANO_PROGRAMS[int(rng.integers(0, len(PIANO_PROGRAMS)))]}"
         aug = AugmentSpec()
@@ -87,6 +105,7 @@ def piano_recipes(
                 bpm=float(rng.choice([80.0, 100.0, 120.0])),
                 renderer=renderer,
                 patch=patch,
+                soundfont=sfz if renderer == "sfizz" else None,
                 augment=aug,
             )
         )

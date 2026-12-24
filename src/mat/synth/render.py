@@ -1,4 +1,4 @@
-"""Renderers: a numpy tone renderer (no external tools, used by unit tests) and FluidSynth."""
+"""Renderers: a numpy tone renderer (no external tools, for unit tests), FluidSynth and sfizz."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,7 @@ SOUNDFONT_NAME = "MuseScore_General.sf3"
 SOUNDFONT_SHA256 = "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3"
 _SF_BASE = "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General"
 DOCKER_IMAGE = "mat-fluidsynth"
+SFZ_DIR = Path.home() / ".cache" / "mat" / "sfz"
 
 
 def note_times(recipe: Recipe, notes: list[SymNote]) -> list[tuple[float, float, int]]:
@@ -146,6 +148,33 @@ def _uid() -> str:
     return f"{os.getuid()}:{os.getgid()}"
 
 
+def _render_midi(
+    timed: list[tuple[float, float, int]],
+    program: int,
+    is_drum: bool,
+    bpm: float,
+    sample_rate: int,
+    command: Callable[[Path, Path], list[str]],
+    tool: str,
+) -> Audio:
+    """Write the notes as MIDI, run `command(mid, wav)`, and return the peak-normalised audio."""
+    pm = pretty_midi.PrettyMIDI(initial_tempo=bpm)
+    inst = pretty_midi.Instrument(program=program, is_drum=is_drum)
+    for onset, offset, pitch in timed:
+        inst.notes.append(pretty_midi.Note(velocity=90, pitch=pitch, start=onset, end=offset))
+    pm.instruments.append(inst)
+    with tempfile.TemporaryDirectory(prefix="mat-render-") as tmp:
+        mid, wav = Path(tmp) / "in.mid", Path(tmp) / "out.wav"
+        pm.write(str(mid))
+        subprocess.run(command(mid, wav), check=True, capture_output=True, timeout=300)
+        data, sr = sf_read(wav)
+    if sr != sample_rate:
+        raise RuntimeError(f"unexpected sample rate from {tool}")
+    tail = np.zeros(int(TAIL_S * sr), dtype=np.float32)
+    peak = float(np.max(np.abs(data))) or 1.0
+    return np.concatenate([data / peak * 0.5, tail]).astype(np.float32)
+
+
 def render_fluidsynth_timed(
     timed: list[tuple[float, float, int]],
     program: int,
@@ -160,26 +189,40 @@ def render_fluidsynth_timed(
         raise FileNotFoundError("soundfont missing: run `mat synth fetch-soundfont`")
     if not fluidsynth_available():
         raise RuntimeError("fluidsynth not found (install it, or `make docker-fluidsynth`)")
-    pm = pretty_midi.PrettyMIDI(initial_tempo=bpm)
-    inst = pretty_midi.Instrument(program=program, is_drum=is_drum)
-    for onset, offset, pitch in timed:
-        inst.notes.append(pretty_midi.Note(velocity=90, pitch=pitch, start=onset, end=offset))
-    pm.instruments.append(inst)
-    with tempfile.TemporaryDirectory(prefix="mat-fs-") as tmp:
-        mid, wav = Path(tmp) / "in.mid", Path(tmp) / "out.wav"
-        pm.write(str(mid))
-        subprocess.run(
-            _fluidsynth_cmd(sf_file, mid, wav, sample_rate),
-            check=True,
-            capture_output=True,
-            timeout=120,
-        )
-        data, sr = sf_read(wav)
-    if sr != sample_rate:
-        raise RuntimeError("unexpected sample rate from fluidsynth")
-    tail = np.zeros(int(TAIL_S * sr), dtype=np.float32)
-    peak = float(np.max(np.abs(data))) or 1.0
-    return np.concatenate([data / peak * 0.5, tail]).astype(np.float32)
+    return _render_midi(
+        timed,
+        program,
+        is_drum,
+        bpm,
+        sample_rate,
+        lambda mid, wav: _fluidsynth_cmd(sf_file, mid, wav, sample_rate),
+        "fluidsynth",
+    )
+
+
+def sfizz_available() -> bool:
+    return shutil.which("sfizz_render") is not None
+
+
+def sfizz_command(sfz: Path, mid: Path, wav: Path, sr: int) -> list[str]:
+    return [
+        "sfizz_render", "--sfz", str(sfz), "--midi", str(mid), "--wav", str(wav),
+        "--samplerate", str(sr), "--use-eot",
+    ]  # fmt: skip
+
+
+def render_sfizz_timed(
+    timed: list[tuple[float, float, int]], bpm: float, sample_rate: int, sfz: str | None
+) -> Audio:
+    """Render notes with one SFZ instrument (sfizz, BSD-2). `sfz` is required."""
+    if not sfz or not Path(sfz).is_file():
+        raise FileNotFoundError(f"sfz instrument missing: {sfz!r} (set Recipe.soundfont)")
+    if not sfizz_available():
+        raise RuntimeError("sfizz_render not found on PATH (see CLAUDE.md for the build steps)")
+    return _render_midi(
+        timed, 0, False, bpm, sample_rate,
+        lambda mid, wav: sfizz_command(Path(sfz), mid, wav, sample_rate), "sfizz",
+    )  # fmt: skip
 
 
 def render_fluidsynth(recipe: Recipe, notes: list[SymNote]) -> Audio:
@@ -195,6 +238,10 @@ def sf_read(path: Path) -> tuple[Audio, int]:
 
 
 def render(recipe: Recipe, notes: list[SymNote]) -> Audio:
+    if recipe.renderer == "sfizz":
+        return render_sfizz_timed(
+            note_times(recipe, notes), recipe.bpm, recipe.sample_rate, recipe.soundfont
+        )
     if recipe.renderer == "fluidsynth":
         return render_fluidsynth(recipe, notes)
     return render_tone(recipe, notes)

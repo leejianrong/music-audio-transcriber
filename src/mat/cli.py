@@ -120,6 +120,9 @@ def cmd_fetch_soundfont(a: argparse.Namespace) -> int:
 
 
 def cmd_eval(a: argparse.Namespace) -> int:
+    if a.renderer == "sfizz" and a.suite != "piano":
+        print("error: the sfizz renderer is only wired into --suite piano", file=sys.stderr)
+        return 2
     if a.suite == "separation":
         from mat.eval.separation import format_separation, run_separation
 
@@ -301,7 +304,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     e = sub.add_parser("eval", help="score transcribers on synthetic and real clips")
     e.add_argument("--suite", default="mono", choices=["mono", "separation", "piano"])
-    e.add_argument("--renderer", default="tone", choices=["tone", "fluidsynth"])
+    e.add_argument("--renderer", default="tone", choices=["tone", "fluidsynth", "sfizz"])
     e.add_argument("--n", type=int, default=24)
     e.add_argument("--seed", type=int, default=0)
     e.add_argument("--real-dir")
