@@ -10,6 +10,7 @@ import numpy as np
 
 from mat.synth.recipe import AugmentSpec, Recipe
 from mat.synth.render import SFZ_DIR
+from mat.synth.theory import GENRES
 
 # General MIDI programs used for fluidsynth: bass patches and melodic (voice-range) patches.
 BASS_PROGRAMS = (32, 33, 34, 35)  # acoustic, finger, pick, fretless
@@ -81,6 +82,7 @@ def piano_recipes(
     seed: int = 0,
     augment: bool = True,
     human: float = 0.0,
+    genres: tuple[str, ...] = (),
 ) -> list[Recipe]:
     rng = np.random.default_rng(seed)
     sfz = sfz_piano() if renderer == "sfizz" else None
@@ -100,13 +102,21 @@ def piano_recipes(
                 reverb_rt60_s=_pick(rng, (None, 0.3, 0.6, 1.0)) if i % 4 != 3 else None,
                 reverb_wet=float(rng.uniform(0.1, 0.35)),
             )
+        seed_i = int(rng.integers(0, 2**31 - 1))
+        kind: Literal["chords", "broken"] = "chords" if i % 2 == 0 else "broken"
+        n_notes = int(rng.integers(8, 15))
+        bpm = float(rng.choice([80.0, 100.0, 120.0]))
+        genre = genres[i % len(genres)] if genres else ""
+        if genre:
+            bpm = float(rng.choice(GENRES[genre].bpm))
         out.append(
             Recipe(
-                seed=int(rng.integers(0, 2**31 - 1)),
+                seed=seed_i,
                 instrument="piano",
-                kind=("chords", "broken")[i % 2],
-                n_notes=int(rng.integers(8, 15)),
-                bpm=float(rng.choice([80.0, 100.0, 120.0])),
+                kind=kind,
+                n_notes=n_notes,
+                genre=genre,  # type: ignore[arg-type]
+                bpm=bpm,
                 renderer=renderer,
                 patch=patch,
                 soundfont=sfz if renderer == "sfizz" else None,

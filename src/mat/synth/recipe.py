@@ -46,6 +46,8 @@ class Recipe:
     # piano: "chords" (block triads) or "broken" (arpeggiated) left hand under a right-hand melody
     kind: Literal["scale", "arpeggio", "melody", "chords", "broken"] = "melody"
     n_notes: int = 16
+    # piano: a genre from mat.synth.theory.GENRES builds the whole piece (n_notes and kind unused)
+    genre: Literal["", "pop", "blues", "jazz", "classical", "rock", "metal"] = ""
     bpm: float = 100.0
     renderer: Literal["tone", "fluidsynth", "sfizz"] = "tone"
     # tone: "saw" | "sine" | "pluck". fluidsynth: "gm:<program>" (General MIDI program number).
@@ -125,6 +127,10 @@ def _piano(recipe: Recipe, rng: np.random.Generator) -> list[SymNote]:
 def generate_symbolic(recipe: Recipe) -> list[SymNote]:
     rng = np.random.default_rng(recipe.seed)
     if recipe.instrument == "piano":
+        if recipe.genre:
+            from mat.synth.theory import piano_piece
+
+            return piano_piece(recipe.genre, rng)
         return _piano(recipe, rng)
     lo, hi = RANGES[recipe.instrument]
     scale_name = ("major", "minor", "pentatonic")[int(rng.integers(0, 3))]
