@@ -55,15 +55,16 @@ def run_piano(
     transcribe: PianoTranscriber = baseline,
     name: str = poly.MODEL_ID,
     human: float = 0.0,
+    genres: tuple[str, ...] = (),
 ) -> PianoReport:
     report = PianoReport(renderer, name)
-    for recipe in piano_recipes(renderer, n, seed, human=human):
+    for recipe in piano_recipes(renderer, n, seed, human=human, genres=genres):
         clip = build_clip(recipe)
         s = note_scores(clip.truth, transcribe(clip.audio, recipe.sample_rate))
         report.precision.append(s.precision)
         report.recall.append(s.recall)
         report.f1.append(s.f1)
-        report.f1_by_kind.setdefault(recipe.kind, []).append(s.f1)
+        report.f1_by_kind.setdefault(recipe.genre or recipe.kind, []).append(s.f1)
     return report
 
 
