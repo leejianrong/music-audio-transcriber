@@ -54,9 +54,10 @@ def run_piano(
     seed: int = 0,
     transcribe: PianoTranscriber = baseline,
     name: str = poly.MODEL_ID,
+    human: float = 0.0,
 ) -> PianoReport:
     report = PianoReport(renderer, name)
-    for recipe in piano_recipes(renderer, n, seed):
+    for recipe in piano_recipes(renderer, n, seed, human=human):
         clip = build_clip(recipe)
         s = note_scores(clip.truth, transcribe(clip.audio, recipe.sample_rate))
         report.precision.append(s.precision)

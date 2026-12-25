@@ -63,7 +63,7 @@ licence = "CC BY 3.0 Unported (LICENSE in the sfzinstruments repo; author Alexan
 source_url = "https://github.com/sfzinstruments/SalamanderGrandPiano"
 reviewed = false
 paid_path = false
-notes = "SFZ remap by kinwie of the archive.org original (https://archive.org/details/SalamanderGrandPianoV3). LICENSE text seen 2026-12-24 but not reviewed; attribution is required, and whether it carries to weights trained on rendered output is unverified. Uses ARIA SFZ extensions that sfizz may only partly support; check renders by ear."
+notes = "SFZ remap by kinwie of the archive.org original (https://archive.org/details/SalamanderGrandPianoV3, author Alexander Holm). Licence text and README read 2026-12-25: CC BY 3.0 Unported on the whole instrument; attribution is the only condition, and the README asks derived SFZ files to say so. Open for a human: whether audio rendered from it, or weights trained on that audio, count as an Adaptation under s.1(a) (CC BY has no ML carve-out); keep the credit in NOTICE to be safe. Uses ARIA SFZ extensions that sfizz may only partly support; check renders by ear."
 
 [[source]]
 id = "vcsl"
@@ -72,4 +72,4 @@ licence = "CC0-1.0 (repository licence as reported by GitHub; sgossner/VCSL)"
 source_url = "https://github.com/sgossner/VCSL"
 reviewed = false
 paid_path = false
-notes = "Versilian Community Sample Library. README and per-instrument terms not yet read; some instruments may carry their own notes. Not wired into a renderer yet."
+notes = "Versilian Community Sample Library by Versilian Studios. README read 2026-12-25: CC0, 'public domain, no royalties, no credit, no special terms', commercial use allowed. Per-instrument folders were not audited (the README states one library-wide licence). SFZ files come from the release assets, not the repo. Not wired into a renderer yet."

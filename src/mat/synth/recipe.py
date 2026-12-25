@@ -53,6 +53,8 @@ class Recipe:
     # fluidsynth: a soundfont path. sfizz: the .sfz instrument path (required).
     soundfont: str | None = None
     sample_rate: int = 44100
+    # 0 = exact grid; 1 = a human-sized spread of timing and velocity, plus pedal (piano only).
+    human: float = 0.0
     augment: AugmentSpec = field(default_factory=AugmentSpec)
     recipe_version: int = RECIPE_VERSION
 
