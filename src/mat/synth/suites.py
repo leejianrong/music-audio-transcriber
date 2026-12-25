@@ -76,7 +76,11 @@ def sfz_piano() -> str:
 
 
 def piano_recipes(
-    renderer: Literal["tone", "fluidsynth", "sfizz"], n: int, seed: int = 0, augment: bool = True
+    renderer: Literal["tone", "fluidsynth", "sfizz"],
+    n: int,
+    seed: int = 0,
+    augment: bool = True,
+    human: float = 0.0,
 ) -> list[Recipe]:
     rng = np.random.default_rng(seed)
     sfz = sfz_piano() if renderer == "sfizz" else None
@@ -106,6 +110,7 @@ def piano_recipes(
                 renderer=renderer,
                 patch=patch,
                 soundfont=sfz if renderer == "sfizz" else None,
+                human=human,
                 augment=aug,
             )
         )

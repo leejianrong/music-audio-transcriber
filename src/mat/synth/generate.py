@@ -11,7 +11,7 @@ import soundfile as sf
 from mat.core.note_events import Note, NoteEvents, Producer, Source, dump, sha256_bytes
 from mat.synth import augment
 from mat.synth.recipe import Recipe, SymNote, beat_seconds, generate_symbolic
-from mat.synth.render import Audio, note_times, render
+from mat.synth.render import Audio, note_times, note_velocities, render
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,7 @@ def truth_events(recipe: Recipe, notes: list[SymNote], audio: Audio) -> NoteEven
     from mat.core.note_events import Beat
 
     timed = note_times(recipe, notes)
+    vels = note_velocities(recipe, notes)
     duration = len(audio) / recipe.sample_rate
     n_beats = int(np.floor(duration / beat_seconds(recipe))) + 1
     beats = [Beat(t_s=i * beat_seconds(recipe), is_downbeat=(i % 4 == 0)) for i in range(n_beats)]
@@ -35,7 +36,14 @@ def truth_events(recipe: Recipe, notes: list[SymNote], audio: Audio) -> NoteEven
         producer=Producer(model_id="ground-truth", model_version="recipe-v1"),
         beats=beats,
         notes=[
-            Note(id=f"n{i}", onset_s=on, offset_s=off, pitch=p, confidence=1.0)
+            Note(
+                id=f"n{i}",
+                onset_s=on,
+                offset_s=off,
+                pitch=p,
+                confidence=1.0,
+                velocity=vels[i] if vels else None,
+            )
             for i, (on, off, p) in enumerate(timed)
         ],
     )

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +15,7 @@ import numpy.typing as npt
 import pretty_midi
 import soundfile as sf
 
-from mat.synth.recipe import ARTICULATION, Recipe, SymNote, beat_seconds
+from mat.synth.recipe import ARTICULATION, PIANO_SPLIT, Recipe, SymNote, beat_seconds
 
 Audio = npt.NDArray[np.float32]
 
@@ -29,12 +29,46 @@ DOCKER_IMAGE = "mat-fluidsynth"
 SFZ_DIR = Path.home() / ".cache" / "mat" / "sfz"
 
 
+ONSET_SIGMA_S, OFFSET_SIGMA_S = 0.012, 0.02  # at human=1
+
+
 def note_times(recipe: Recipe, notes: list[SymNote]) -> list[tuple[float, float, int]]:
-    """(onset_s, offset_s, pitch) as played: each note sounds for ARTICULATION of its length."""
+    """(onset_s, offset_s, pitch) as played: each note sounds for ARTICULATION of its length.
+
+    With `recipe.human` > 0 every onset and offset is jittered (seeded), so chords are rolled.
+    """
     b = beat_seconds(recipe)
-    return [
+    timed = [
         (n.onset_beat * b, (n.onset_beat + n.dur_beat * ARTICULATION) * b, n.pitch) for n in notes
     ]
+    if recipe.human <= 0:
+        return timed
+    rng = np.random.default_rng([recipe.seed, 1])
+    out = []
+    for on, off, pitch in timed:
+        on2 = max(0.0, on + float(rng.normal(0, ONSET_SIGMA_S * recipe.human)))
+        off2 = off + float(rng.normal(0, OFFSET_SIGMA_S * recipe.human))
+        out.append((on2, max(off2, on2 + 0.05), pitch))
+    return out
+
+
+def note_velocities(recipe: Recipe, notes: list[SymNote]) -> list[int] | None:
+    """MIDI velocities (the melody sits above the accompaniment); None when not humanized."""
+    if recipe.human <= 0:
+        return None
+    rng = np.random.default_rng([recipe.seed, 2])
+    base = np.array([80 if n.pitch >= PIANO_SPLIT else 60 for n in notes], dtype=float)
+    vel = base + rng.normal(0, 10 * recipe.human, size=len(notes))
+    return [int(v) for v in np.clip(vel, 1, 127)]
+
+
+def pedal_spans(recipe: Recipe, notes: list[SymNote]) -> list[tuple[float, float]]:
+    """Sustain-pedal (down_s, up_s) spans, one per 4-beat bar and lifted before the next."""
+    if recipe.human <= 0 or recipe.instrument != "piano":
+        return []
+    b = beat_seconds(recipe)
+    bars = int(np.ceil(max(n.onset_beat + n.dur_beat for n in notes) / 4.0))
+    return [(bar * 4 * b, (bar + 1) * 4 * b - 0.05) for bar in range(bars)]
 
 
 def _midi_hz(pitch: int) -> float:
@@ -156,12 +190,20 @@ def _render_midi(
     sample_rate: int,
     command: Callable[[Path, Path], list[str]],
     tool: str,
+    velocities: list[int] | None = None,
+    pedal: Sequence[tuple[float, float]] = (),
 ) -> Audio:
     """Write the notes as MIDI, run `command(mid, wav)`, and return the peak-normalised audio."""
     pm = pretty_midi.PrettyMIDI(initial_tempo=bpm)
     inst = pretty_midi.Instrument(program=program, is_drum=is_drum)
-    for onset, offset, pitch in timed:
-        inst.notes.append(pretty_midi.Note(velocity=90, pitch=pitch, start=onset, end=offset))
+    for i, (onset, offset, pitch) in enumerate(timed):
+        vel = velocities[i] if velocities else 90
+        inst.notes.append(pretty_midi.Note(velocity=vel, pitch=pitch, start=onset, end=offset))
+    for down, up in pedal:
+        inst.control_changes += [
+            pretty_midi.ControlChange(64, 127, down),
+            pretty_midi.ControlChange(64, 0, up),
+        ]
     pm.instruments.append(inst)
     with tempfile.TemporaryDirectory(prefix="mat-render-") as tmp:
         mid, wav = Path(tmp) / "in.mid", Path(tmp) / "out.wav"
@@ -182,6 +224,8 @@ def render_fluidsynth_timed(
     bpm: float,
     sample_rate: int,
     soundfont: str | None = None,
+    velocities: list[int] | None = None,
+    pedal: Sequence[tuple[float, float]] = (),
 ) -> Audio:
     """Render (onset_s, offset_s, pitch) notes with one General MIDI program, or the drum kit."""
     sf_file = Path(soundfont) if soundfont else soundfont_path()
@@ -197,6 +241,8 @@ def render_fluidsynth_timed(
         sample_rate,
         lambda mid, wav: _fluidsynth_cmd(sf_file, mid, wav, sample_rate),
         "fluidsynth",
+        velocities,
+        pedal,
     )
 
 
@@ -212,7 +258,12 @@ def sfizz_command(sfz: Path, mid: Path, wav: Path, sr: int) -> list[str]:
 
 
 def render_sfizz_timed(
-    timed: list[tuple[float, float, int]], bpm: float, sample_rate: int, sfz: str | None
+    timed: list[tuple[float, float, int]],
+    bpm: float,
+    sample_rate: int,
+    sfz: str | None,
+    velocities: list[int] | None = None,
+    pedal: Sequence[tuple[float, float]] = (),
 ) -> Audio:
     """Render notes with one SFZ instrument (sfizz, BSD-2). `sfz` is required."""
     if not sfz or not Path(sfz).is_file():
@@ -222,14 +273,16 @@ def render_sfizz_timed(
     return _render_midi(
         timed, 0, False, bpm, sample_rate,
         lambda mid, wav: sfizz_command(Path(sfz), mid, wav, sample_rate), "sfizz",
+        velocities, pedal,
     )  # fmt: skip
 
 
 def render_fluidsynth(recipe: Recipe, notes: list[SymNote]) -> Audio:
     program = int(recipe.patch.split(":", 1)[1]) if recipe.patch.startswith("gm:") else 0
     return render_fluidsynth_timed(
-        note_times(recipe, notes), program, False, recipe.bpm, recipe.sample_rate, recipe.soundfont
-    )
+        note_times(recipe, notes), program, False, recipe.bpm, recipe.sample_rate,
+        recipe.soundfont, note_velocities(recipe, notes), pedal_spans(recipe, notes),
+    )  # fmt: skip
 
 
 def sf_read(path: Path) -> tuple[Audio, int]:
@@ -240,8 +293,9 @@ def sf_read(path: Path) -> tuple[Audio, int]:
 def render(recipe: Recipe, notes: list[SymNote]) -> Audio:
     if recipe.renderer == "sfizz":
         return render_sfizz_timed(
-            note_times(recipe, notes), recipe.bpm, recipe.sample_rate, recipe.soundfont
-        )
+            note_times(recipe, notes), recipe.bpm, recipe.sample_rate, recipe.soundfont,
+            note_velocities(recipe, notes), pedal_spans(recipe, notes),
+        )  # fmt: skip
     if recipe.renderer == "fluidsynth":
         return render_fluidsynth(recipe, notes)
     return render_tone(recipe, notes)

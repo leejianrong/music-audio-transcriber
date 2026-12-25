@@ -7,3 +7,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 fee is hereby granted, provided that the above copyright notice and this permission notice appear
 in all copies. The full text is in librosa's LICENSE.md at the URL above; copy it here verbatim
 when distributing a build that bundles librosa.
+
+Salamander Grand Piano V3 by Alexander Holm (https://archive.org/details/SalamanderGrandPianoV3),
+SFZ remap by kinwie, is used offline to render synthetic training and eval audio.
+Licence: CC BY 3.0 Unported (https://creativecommons.org/licenses/by/3.0/). The samples are not distributed.
