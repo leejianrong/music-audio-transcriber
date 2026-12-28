@@ -37,10 +37,17 @@ STEM_INSTRUMENT: dict[str, Instrument] = {
     "drums": "drums",
     "bass": "bass",
     "other": "other",
+    # band roles (mat.synth.band)
+    "guitar": "guitar",
+    "keys": "piano",
+    "lead": "other",
 }
 
 KICK, SNARE, HAT_CLOSED, HAT_OPEN = 36, 38, 42, 46
-DRUM_CLASS = {KICK: "kick", SNARE: "snare", HAT_CLOSED: "hihat-closed", HAT_OPEN: "hihat-open"}
+DRUM_CLASS = {
+    KICK: "kick", SNARE: "snare", HAT_CLOSED: "hihat-closed", HAT_OPEN: "hihat-open",
+    37: "side-stick", 44: "hihat-pedal", 45: "tom", 47: "tom", 50: "tom", 49: "crash", 51: "ride",
+}  # fmt: skip
 BEATS_PER_BAR = 4
 
 FLUID_PROGRAMS = {
@@ -59,6 +66,7 @@ class MixRecipe:
     renderer: Literal["tone", "fluidsynth"] = "tone"
     sample_rate: int = 44100
     recipe_version: int = 1
+    genre: str = ""  # a band piece (mat.synth.band) instead of the four-stem generator
     # Filled in by `resolve`: per-stem patch and gain. Kept in the recipe so a clip is reproducible
     # from the JSON alone.
     patches: dict[str, str] = field(default_factory=dict)
@@ -74,6 +82,10 @@ class MixRecipe:
 
 def resolve(recipe: MixRecipe) -> MixRecipe:
     """Fill the random per-stem choices from the seed (idempotent if already filled)."""
+    if recipe.genre:
+        from mat.synth.band import resolve_band
+
+        return resolve_band(recipe)
     if recipe.patches and recipe.gains_db:
         return recipe
     rng = np.random.default_rng(recipe.seed + 101)
@@ -152,6 +164,10 @@ def _drums(seed: int, bars: int) -> list[SymNote]:
 
 
 def symbolic_stems(recipe: MixRecipe) -> dict[str, list[SymNote]]:
+    if recipe.genre:
+        from mat.synth.band import band_piece
+
+        return band_piece(recipe.genre, np.random.default_rng(recipe.seed))
     total = float(recipe.bars * BEATS_PER_BAR)
     s = recipe.seed
     return {
@@ -246,12 +262,13 @@ def build_mix(recipe: MixRecipe) -> MixClip:
     sym = symbolic_stems(recipe)
     sr = recipe.sample_rate
     length = int(np.ceil((recipe.bars * BEATS_PER_BAR * 60.0 / recipe.bpm + TAIL_S) * sr))
-    stems = {s: _render_stem(s, sym[s], recipe, length, i) for i, s in enumerate(STEMS)}
-    total = np.sum([stems[s].astype(np.float64) for s in STEMS], axis=0)
+    names = tuple(sym)
+    stems = {s: _render_stem(s, sym[s], recipe, length, i) for i, s in enumerate(names)}
+    total = np.sum([stems[s].astype(np.float64) for s in names], axis=0)
     peak = float(np.max(np.abs(total))) or 1.0
     scale = 0.9 / peak if peak > 0.9 else 1.0  # one common scale keeps mix == sum(stems)
     stems = {s: (a * scale).astype(np.float32) for s, a in stems.items()}
-    mix = np.sum([stems[s].astype(np.float64) for s in STEMS], axis=0).astype(np.float32)
+    mix = np.sum([stems[s].astype(np.float64) for s in names], axis=0).astype(np.float32)
     return MixClip(recipe=recipe, symbolic=sym, stems=stems, mix=mix)
 
 

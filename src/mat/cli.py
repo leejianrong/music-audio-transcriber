@@ -73,6 +73,19 @@ def cmd_synth_real_kit(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_synth_band(a: argparse.Namespace) -> int:
+    from mat.synth.band import band_recipes
+    from mat.synth.mix import build_mix, write_mix
+
+    genres = _genres(a.genre) or _genres("all")
+    paths = [
+        str(write_mix(build_mix(r), Path(a.out), f"{r.genre}_{i}"))
+        for i, r in enumerate(band_recipes(genres, a.n, a.seed))
+    ]
+    _emit(paths, a.json, "\n".join(paths))
+    return 0
+
+
 def cmd_synth_corpus(a: argparse.Namespace) -> int:
     from mat.synth.suites import write_piano_corpus
 
@@ -304,6 +317,15 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--renderer", default="tone", choices=["tone", "fluidsynth"])
     c.add_argument("--json", action="store_true")
     c.set_defaults(fn=cmd_synth_corpus)
+    b = ssub.add_parser(
+        "band", help="band mixes (drums, bass, guitar, keys, lead) with exact stems"
+    )
+    b.add_argument("--genre", default="all", help="a genre, a,b list, or 'all'")
+    b.add_argument("--out", default="data/band")
+    b.add_argument("-n", type=int, default=6)
+    b.add_argument("--seed", type=int, default=0)
+    b.add_argument("--json", action="store_true")
+    b.set_defaults(fn=cmd_synth_band)
     f = ssub.add_parser("fetch-soundfont", help="download MuseScore_General (MIT) and verify it")
     f.add_argument("--json", action="store_true")
     f.set_defaults(fn=cmd_fetch_soundfont)

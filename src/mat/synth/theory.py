@@ -147,15 +147,17 @@ def _pool(pcs: set[int], lo: int, hi: int) -> list[int]:
     return [p for p in range(lo, hi + 1) if p % 12 in pcs]
 
 
-def _voice(upper_pcs: list[int], prev: list[int] | None) -> list[int]:
+def _voice(
+    upper_pcs: list[int], prev: list[int] | None, lo: int = LH_LOW, hi: int = LH_HIGH
+) -> list[int]:
     """Place `upper_pcs` ascending inside the left hand, nearest (by mean pitch) to `prev`."""
     best: tuple[float, list[int]] | None = None
     for r in range(len(upper_pcs)):
         ps: list[int] = []
         for pc in upper_pcs[r:] + upper_pcs[:r]:
-            p = (ps[-1] if ps else LH_LOW - 1) + 1
+            p = (ps[-1] if ps else lo - 1) + 1
             ps.append(p + (pc - p) % 12)
-        while ps[-1] > LH_HIGH:
+        while ps[-1] > hi:
             ps = [p - 12 for p in ps]
         cost = abs(sum(ps) / len(ps) - (sum(prev) / len(prev) if prev else 49.0))
         if best is None or cost < best[0]:
@@ -198,6 +200,7 @@ class _Bar:
     root_pc: int
     chord_pcs: set[int]
     scale_pcs: set[int]
+    quality: str = ""
 
 
 def _motif(
@@ -215,14 +218,20 @@ def _motif(
     return out
 
 
-def _melody(rng: np.random.Generator, g: Genre, bars: list[_Bar]) -> list[SymNote]:
+def _melody(
+    rng: np.random.Generator,
+    g: Genre,
+    bars: list[_Bar],
+    lo: int = MELODY_LOW,
+    hi: int = MELODY_HIGH,
+) -> list[SymNote]:
     notes: list[SymNote] = []
     prev = 69
     motif = _motif(rng, g.durs, g.rest_p)
     for i, bar in enumerate(bars):
         t0 = 4.0 * i
-        pool = _pool(bar.scale_pcs, MELODY_LOW, MELODY_HIGH)
-        tones = _pool(bar.chord_pcs, MELODY_LOW, MELODY_HIGH)
+        pool = _pool(bar.scale_pcs, lo, hi)
+        tones = _pool(bar.chord_pcs, lo, hi)
         if i % 4 == 0 or rng.random() < 0.4:
             motif = _motif(rng, g.durs, g.rest_p)  # else: repeat the last motif on the new chord
         if i == len(bars) - 1:  # land on the tonic chord root and hold
@@ -254,21 +263,41 @@ def _melody(rng: np.random.Generator, g: Genre, bars: list[_Bar]) -> list[SymNot
     return notes
 
 
-def piano_piece(genre: str, rng: np.random.Generator) -> list[SymNote]:
+@dataclass(frozen=True)
+class Plan:
+    genre: Genre
+    tonic: int
+    bars: list[_Bar]  # one per bar, with the chord and the melody scale of that bar
+
+
+def plan(genre: str, rng: np.random.Generator) -> Plan:
+    """Pick a chord form and a key; every part of a piece is built from this."""
     g = GENRES[genre]
     form = g.forms[int(rng.integers(0, len(g.forms)))]
     tonic = int(rng.integers(0, 12))
-    comp = g.comps[int(rng.integers(0, len(g.comps)))]
     bars: list[_Bar] = []
+    for off, q in form.chords:
+        root_pc = (tonic + off) % 12
+        scale = MODES[form.scale] if form.scale else MODES[CHORD_SCALE[q]]
+        base = tonic if form.scale else root_pc
+        bars.append(
+            _Bar(
+                root_pc,
+                {(root_pc + v) % 12 for v in QUALITY[q]},
+                {(base + s) % 12 for s in scale},
+                q,
+            )
+        )
+    return Plan(g, tonic, bars)
+
+
+def piano_piece(genre: str, rng: np.random.Generator) -> list[SymNote]:
+    pl = plan(genre, rng)
+    comp = pl.genre.comps[int(rng.integers(0, len(pl.genre.comps)))]
     left: list[SymNote] = []
     voicing: list[int] | None = None
-    for i, (off, q) in enumerate(form.chords):
-        root_pc = (tonic + off) % 12
-        ivs = QUALITY[q]
-        scale = MODES[form.scale] if form.scale else MODES[CHORD_SCALE[q]]
-        scale_pcs = {(root_pc if not form.scale else tonic) + s for s in scale}
-        bars.append(_Bar(root_pc, {(root_pc + v) % 12 for v in ivs}, {s % 12 for s in scale_pcs}))
-        root = 36 + (root_pc - 36) % 12
-        voicing = _voice([(root_pc + v) % 12 for v in ivs[1:]], voicing)
-        left += _comp(comp, 4.0 * i, root, voicing, q, g.swing)
-    return sorted(_melody(rng, g, bars) + left, key=lambda n: (n.onset_beat, n.pitch))
+    for i, bar in enumerate(pl.bars):
+        root = 36 + (bar.root_pc - 36) % 12
+        voicing = _voice([(bar.root_pc + v) % 12 for v in QUALITY[bar.quality][1:]], voicing)
+        left += _comp(comp, 4.0 * i, root, voicing, bar.quality, pl.genre.swing)
+    return sorted(_melody(rng, pl.genre, pl.bars) + left, key=lambda n: (n.onset_beat, n.pitch))
