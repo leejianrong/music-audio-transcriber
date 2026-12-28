@@ -73,3 +73,21 @@ source_url = "https://github.com/sgossner/VCSL"
 reviewed = false
 paid_path = false
 notes = "Versilian Community Sample Library by Versilian Studios. README read 2026-12-25: CC0, 'public domain, no royalties, no credit, no special terms', commercial use allowed. Per-instrument folders were not audited (the README states one library-wide licence). SFZ files come from the release assets, not the repo. Not wired into a renderer yet."
+
+[[source]]
+id = "slakh2100"
+kind = "dataset"
+licence = "CC-BY-4.0 (Zenodo record 4599666)"
+source_url = "https://zenodo.org/records/4599666"
+reviewed = false
+paid_path = false
+notes = "Only the MIDI (all_src.mid) is read, by `mat mine midi`, and only counts leave it (chord progressions, bass rhythms, melody intervals). Its MIDI comes from Lakh, which are user transcriptions of copyrighted songs, so statistics-only use (Jian, 2026-12-29); no rendering of these files outside dev experiments. Licence read from the landing page, not the full text. Attribution: Manilow et al., Slakh2100."
+
+[[source]]
+id = "groove-midi"
+kind = "dataset"
+licence = "CC-BY-4.0 (Google LLC, Magenta)"
+source_url = "https://magenta.tensorflow.org/datasets/groove"
+reviewed = false
+paid_path = false
+notes = "Groove MIDI Dataset, MIDI-only zip (3 MB). Read by `mat mine drums`; only per-style bar-pattern counts leave it. E-GMD adds kits (audio), not new MIDI, so it is not used. Licence read from the dataset page. Attribution: Gillick et al., Learning to Groove."
