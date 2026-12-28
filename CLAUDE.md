@@ -29,6 +29,7 @@ make licenses   # fail on GPL/AGPL runtime deps
 mat eval --suite piano --genre all --human 1  # genres: pop blues jazz classical rock metal (src/mat/synth/theory.py)
 mat eval --suite piano --renderer sfizz  # needs `sfizz_render` on PATH (not in Ubuntu 24.04 apt: build sfztools/sfizz with only SFIZZ_RENDER on) and an SFZ piano ($MAT_SFZ_PIANO or ~/.cache/mat/sfz/salamander)
 mat synth band --genre all -n 6  # band mixes (drums bass guitar keys lead) with exact stems in data/band; needs fluidsynth
+mat mine drums --dir ~/.cache/mat/data/gmd/groove  # count drum-bar patterns (Groove MIDI); `mat mine midi --dir D` for multitrack MIDI (Slakh); stats go to ~/.cache/mat/stats, never the repo
 mat bom check --paid-path  # fail on an unreviewed or dev-only BOM row on the paid path (ids in bom/paid-path.toml); CI runs it
 mat chain FILE --out DIR   # ingest, separate, transcribe each stem; artifacts and manifest.json in DIR
 mat synth real-kit --instrument voice|bass  # MIDI parts, click tracks and guide audio (data/real) to record the real eval clips against

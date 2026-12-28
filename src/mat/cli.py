@@ -86,6 +86,25 @@ def cmd_synth_band(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mine(a: argparse.Namespace) -> int:
+    import json
+
+    from mat.mine.drums import mine_drums
+    from mat.mine.harmony import mine_midis
+
+    root = Path(a.dir).expanduser()
+    stats = (
+        mine_drums(root, a.top)
+        if a.kind == "drums"
+        else mine_midis(sorted(root.glob(a.glob)), a.top)
+    )
+    out = Path(a.out).expanduser() if a.out else Path.home() / ".cache/mat/stats" / f"{a.kind}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(stats, indent=1) + "\n")
+    _emit({"stats": str(out)}, a.json, str(out))
+    return 0
+
+
 def cmd_synth_corpus(a: argparse.Namespace) -> int:
     from mat.synth.suites import write_piano_corpus
 
@@ -329,6 +348,15 @@ def build_parser() -> argparse.ArgumentParser:
     f = ssub.add_parser("fetch-soundfont", help="download MuseScore_General (MIT) and verify it")
     f.add_argument("--json", action="store_true")
     f.set_defaults(fn=cmd_fetch_soundfont)
+
+    m = sub.add_parser("mine", help="count patterns in a symbolic dataset (never copies notes)")
+    m.add_argument("kind", choices=["drums", "midi"], help="drums: Groove MIDI layout; midi: files")
+    m.add_argument("--dir", required=True)
+    m.add_argument("--glob", default="**/all_src.mid", help="midi: which files under --dir")
+    m.add_argument("--out", help="default ~/.cache/mat/stats/<kind>.json")
+    m.add_argument("--top", type=int, default=50)
+    m.add_argument("--json", action="store_true")
+    m.set_defaults(fn=cmd_mine)
 
     e = sub.add_parser("eval", help="score transcribers on synthetic and real clips")
     e.add_argument("--suite", default="mono", choices=["mono", "separation", "piano"])
