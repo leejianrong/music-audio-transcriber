@@ -27,7 +27,7 @@ def test_stems_sum_to_the_mix_and_the_mix_does_not_clip() -> None:
         clip = build_mix(small(seed))
         total = np.sum([clip.stems[s].astype(np.float64) for s in STEMS], axis=0)
         assert np.max(np.abs(total - clip.mix)) < 1e-5
-        assert float(np.max(np.abs(clip.mix))) <= 0.9 + 1e-6
+        assert float(np.max(np.abs(clip.mix))) <= 0.5 + 1e-6
 
 
 def test_every_stem_has_signal_and_the_same_length() -> None:
@@ -69,7 +69,9 @@ def test_written_clip_reloads_to_the_same_audio(tmp_path: Path) -> None:
     again = build_mix(MixRecipe.load(tmp_path / "mix.recipe.json"))
     assert again.mix.tobytes() == clip.mix.tobytes()
     data, sr = sf.read(str(mix_path), dtype="float32")
-    assert sr == 22050 and np.array_equal(data, clip.mix)
+    # 16-bit on disk: plays everywhere, and crackled as 32-bit float at 0.9 full scale
+    assert sf.info(str(mix_path)).subtype == "PCM_16"
+    assert sr == 22050 and np.max(np.abs(data - clip.mix)) <= 1 / 32768
     assert all((tmp_path / "mix.stems" / f"{s}.wav").exists() for s in STEMS)
 
 

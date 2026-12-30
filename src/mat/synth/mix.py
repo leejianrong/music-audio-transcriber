@@ -49,6 +49,7 @@ DRUM_CLASS = {
     37: "side-stick", 44: "hihat-pedal", 45: "tom", 47: "tom", 50: "tom", 49: "crash", 51: "ride",
 }  # fmt: skip
 BEATS_PER_BAR = 4
+CEILING = 0.5  # -6 dB: the old 0.9 crackled on playback
 
 FLUID_PROGRAMS = {
     "vocals": (52, 53, 54, 73, 71),
@@ -266,7 +267,7 @@ def build_mix(recipe: MixRecipe) -> MixClip:
     stems = {s: _render_stem(s, sym[s], recipe, length, i) for i, s in enumerate(names)}
     total = np.sum([stems[s].astype(np.float64) for s in names], axis=0)
     peak = float(np.max(np.abs(total))) or 1.0
-    scale = 0.9 / peak if peak > 0.9 else 1.0  # one common scale keeps mix == sum(stems)
+    scale = CEILING / peak if peak > CEILING else 1.0  # one common scale keeps mix == sum(stems)
     stems = {s: (a * scale).astype(np.float32) for s, a in stems.items()}
     mix = np.sum([stems[s].astype(np.float64) for s in names], axis=0).astype(np.float32)
     return MixClip(recipe=recipe, symbolic=sym, stems=stems, mix=mix)
@@ -306,11 +307,11 @@ def write_mix(clip: MixClip, out_dir: Path, name: str = "mix") -> Path:
     from dataclasses import asdict
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    sf.write(str(out_dir / f"{name}.wav"), clip.mix, clip.recipe.sample_rate, subtype="FLOAT")
+    sf.write(str(out_dir / f"{name}.wav"), clip.mix, clip.recipe.sample_rate, subtype="PCM_16")
     stems_dir = out_dir / f"{name}.stems"
     stems_dir.mkdir(exist_ok=True)
     for stem, audio in clip.stems.items():
-        sf.write(str(stems_dir / f"{stem}.wav"), audio, clip.recipe.sample_rate, subtype="FLOAT")
+        sf.write(str(stems_dir / f"{stem}.wav"), audio, clip.recipe.sample_rate, subtype="PCM_16")
         (stems_dir / f"{stem}.truth.json").write_text(dump(stem_truth(clip, stem)))
     (out_dir / f"{name}.recipe.json").write_text(
         json.dumps(asdict(clip.recipe), indent=2, sort_keys=True) + "\n"
