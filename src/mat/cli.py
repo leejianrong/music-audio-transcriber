@@ -116,6 +116,18 @@ def cmd_train_shards(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_train_fit(a: argparse.Namespace) -> int:
+    from mat.train.loop import fit  # needs the optional torch group
+
+    r = fit(
+        Path(a.data).expanduser(), Path(a.out).expanduser(), steps=a.steps, batch=a.batch,
+        frames=a.frames, lr=a.lr, eval_every=a.eval_every, patience=a.patience, seed=a.seed,
+        device=a.device,
+    )  # fmt: skip
+    _emit(r, a.json, f"step {int(r['step'])}, best val F1 {r['best_val_f1']:.3f}")
+    return 0
+
+
 def cmd_synth_corpus(a: argparse.Namespace) -> int:
     from mat.synth.suites import write_piano_corpus
 
@@ -381,6 +393,19 @@ def build_parser() -> argparse.ArgumentParser:
     sh.add_argument("--human", type=float, default=1.0)
     sh.add_argument("--json", action="store_true")
     sh.set_defaults(fn=cmd_train_shards)
+    ft = tsub.add_parser("fit", help="train the piano model (needs `uv sync --group train`)")
+    ft.add_argument("--data", required=True, help="the --out of `mat train shards`")
+    ft.add_argument("--out", required=True, help="checkpoints and log.jsonl; rerun to resume")
+    ft.add_argument("--steps", type=int, default=20000)
+    ft.add_argument("--batch", type=int, default=16)
+    ft.add_argument("--frames", type=int, default=256)
+    ft.add_argument("--lr", type=float, default=6e-4)
+    ft.add_argument("--eval-every", type=int, default=500)
+    ft.add_argument("--patience", type=int, default=3, help="stop after N evals without gain")
+    ft.add_argument("--seed", type=int, default=0)
+    ft.add_argument("--device", default=None)
+    ft.add_argument("--json", action="store_true")
+    ft.set_defaults(fn=cmd_train_fit)
 
     e = sub.add_parser("eval", help="score transcribers on synthetic and real clips")
     e.add_argument("--suite", default="mono", choices=["mono", "separation", "piano"])

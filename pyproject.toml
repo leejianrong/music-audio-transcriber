@@ -23,6 +23,15 @@ mat = "mat.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+train = ["torch>=2.5"]  # `uv sync --group train` locally (CPU wheel); Colab ships its own CUDA torch
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
@@ -53,3 +62,13 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["librosa.*", "pretty_midi.*", "mir_eval.*", "scipy.*", "soundfile.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*"]  # optional group: absent in CI, so treat it as Any everywhere
+follow_imports = "skip"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "mat.train.*"  # torch is Any, so nn.Module and torch.no_grad are untyped here
+disallow_subclassing_any = false
+disallow_untyped_decorators = false
