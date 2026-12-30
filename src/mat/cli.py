@@ -197,6 +197,22 @@ def cmd_eval(a: argparse.Namespace) -> int:
     if a.suite == "piano":
         from mat.eval.piano import format_piano, run_piano
 
+        if a.model:
+            from mat.train.shards import split_seed
+            from mat.train.transcriber import load_transcriber
+
+            # held-out clips: the test split's recipes, so the baseline and the model are scored
+            # on audio the model never trained on (match --renderer/--genre/--human to the shards)
+            seed = split_seed(a.seed, "test")
+            reports = [
+                run_piano(a.renderer, a.n, seed, human=a.human, genres=_genres(a.genre)),
+                run_piano(
+                    a.renderer, a.n, seed, load_transcriber(Path(a.model).expanduser()),
+                    f"piano-onsets-frames ({Path(a.model).name})", a.human, _genres(a.genre),
+                ),
+            ]  # fmt: skip
+            _emit([r.summary() for r in reports], a.json, "\n".join(map(format_piano, reports)))
+            return 0
         piano_report = run_piano(a.renderer, a.n, a.seed, human=a.human, genres=_genres(a.genre))
         _emit(piano_report.summary(), a.json, format_piano(piano_report))
         return 0
@@ -412,6 +428,10 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--renderer", default="tone", choices=["tone", "fluidsynth", "sfizz"])
     e.add_argument("--genre", default="", help="piano suite: a genre, a,b list, or 'all'")
     e.add_argument("--human", type=float, default=0.0, help="piano suite: humanize 0..1")
+    e.add_argument(
+        "--model",
+        help="piano suite: a best.pt; scores it and the baseline on the test split",
+    )
     e.add_argument("--n", type=int, default=24)
     e.add_argument("--seed", type=int, default=0)
     e.add_argument("--real-dir")

@@ -56,3 +56,13 @@ def test_splits_never_share_a_recipe_seed(tmp_path: Path) -> None:
         for s in SPLITS
     ]
     assert not (seeds[0] & seeds[1] or seeds[0] & seeds[2] or seeds[1] & seeds[2])
+
+
+def test_the_eval_seed_for_the_test_split_reproduces_the_test_shard_recipes(tmp_path: Path) -> None:
+    import json
+
+    from mat.synth.suites import piano_recipes
+    from mat.train.shards import split_seed
+
+    seeds = json.loads(write_shards(tmp_path, "test", 4, renderer="tone").read_text())["seeds"]
+    assert [r.seed for r in piano_recipes("tone", 4, split_seed(0, "test"))] == seeds
