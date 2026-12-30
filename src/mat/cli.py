@@ -105,6 +105,17 @@ def cmd_mine(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_train_shards(a: argparse.Namespace) -> int:
+    from mat.train.shards import write_shards
+
+    manifest = write_shards(
+        Path(a.out).expanduser(), a.split, a.n, a.seed, renderer=a.renderer,
+        genres=_genres(a.genre), human=a.human,
+    )  # fmt: skip
+    _emit({"manifest": str(manifest)}, a.json, str(manifest))
+    return 0
+
+
 def cmd_synth_corpus(a: argparse.Namespace) -> int:
     from mat.synth.suites import write_piano_corpus
 
@@ -357,6 +368,19 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--top", type=int, default=50)
     m.add_argument("--json", action="store_true")
     m.set_defaults(fn=cmd_mine)
+
+    t = sub.add_parser("train", help="training data for the piano model")
+    tsub = t.add_subparsers(dest="train_cmd", required=True)
+    sh = tsub.add_parser("shards", help="render clips into .npz shards (int16 audio + rolls)")
+    sh.add_argument("--out", required=True, help="outside the repo, e.g. ~/.cache/mat/train")
+    sh.add_argument("--split", choices=["train", "val", "test"], required=True)
+    sh.add_argument("-n", type=int, default=256)
+    sh.add_argument("--seed", type=int, default=0)
+    sh.add_argument("--renderer", default="sfizz", choices=["tone", "fluidsynth", "sfizz"])
+    sh.add_argument("--genre", default="all", help="comma list or 'all'")
+    sh.add_argument("--human", type=float, default=1.0)
+    sh.add_argument("--json", action="store_true")
+    sh.set_defaults(fn=cmd_train_shards)
 
     e = sub.add_parser("eval", help="score transcribers on synthetic and real clips")
     e.add_argument("--suite", default="mono", choices=["mono", "separation", "piano"])
