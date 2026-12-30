@@ -22,7 +22,7 @@ dependencies = [
 mat = "mat.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=2.5.0"]
 train = ["torch>=2.5"]  # `uv sync --group train` locally (CPU wheel); Colab ships its own CUDA torch
 
 [tool.uv.sources]
