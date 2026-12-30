@@ -44,6 +44,11 @@ def piano_rolls(truth: NoteEvents, n_samples: int) -> tuple[Roll, Roll]:
     return onset, frame
 
 
+def split_seed(seed: int, split: str) -> int:
+    """The `piano_recipes` seed for a split; `mat eval --model` uses the test one."""
+    return seed * len(SPLITS) + SPLITS.index(split)
+
+
 def write_shards(
     out: Path,
     split: Literal["train", "val", "test"],
@@ -55,9 +60,7 @@ def write_shards(
     human: float = 1.0,
 ) -> Path:
     """Render `n` clips for `split` and write shards plus `<split>.json`; returns that manifest."""
-    recipes = piano_recipes(
-        renderer, n, seed * len(SPLITS) + SPLITS.index(split), human=human, genres=genres
-    )
+    recipes = piano_recipes(renderer, n, split_seed(seed, split), human=human, genres=genres)
     out.mkdir(parents=True, exist_ok=True)
     shards: list[str] = []
     for s in range(0, n, per_shard):
